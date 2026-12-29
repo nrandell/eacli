@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS launchd template for a host that is a Mac (a mini, a studio, anything).
+  Replace __EACLI_ROOT__ with the absolute clone path on that machine.
+  EACLI_MCP_TOKEN stays in __EACLI_ROOT__/.env, which bin/run-mcp-http.sh loads.
+
+  cp deploy/com.eacli.mcp.plist ~/Library/LaunchAgents/com.eacli.mcp.plist
+  # edit the paths, then:
+  launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.eacli.mcp.plist
+-->
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.eacli.mcp</string>
+    <key>WorkingDirectory</key>
+    <string>__EACLI_ROOT__</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>/bin/bash</string>
+      <string>__EACLI_ROOT__/bin/run-mcp-http.sh</string>
+    </array>
+    <key>KeepAlive</key>
+    <true/>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>__EACLI_ROOT__/.eacli-session/logs/mcp-http.log</string>
+    <key>StandardErrorPath</key>
+    <string>__EACLI_ROOT__/.eacli-session/logs/mcp-http.log</string>
+  </dict>
+</plist>

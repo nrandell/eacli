@@ -132,6 +132,64 @@ Hermes-specific notes: [hermes.md](hermes.md).
 
 ---
 
+## Remote HTTP MCP (Tailscale)
+
+Use this when the agent cannot spawn a local process. Grok Bot is the usual case: it runs off-machine, so Playwright and the saved Everyone Active session stay on a host you control. That host can be **oakclaw** (`ssh nick@oakclaw`) or any other machine with Node, Chromium, and the EA login. The laptop you edit on does not have to be the one that serves MCP.
+
+On that host:
+
+```bash
+cd <EACLI_ROOT>
+npm install
+npx playwright install chromium
+# .env: USERNAME, PASSWORD, and EACLI_MCP_TOKEN
+npm run dev -- login          # once per profile, on this host
+chmod +x bin/run-mcp-http.sh
+./bin/run-mcp-http.sh         # 127.0.0.1:3333
+```
+
+Keep it running with **[../deploy/eacli-mcp.service](../deploy/eacli-mcp.service)** (systemd) or **[../deploy/com.eacli.mcp.plist](../deploy/com.eacli.mcp.plist)** (macOS launchd). Both are templates: edit the user and the path.
+
+Then, on that same host, publish it to the tailnet only:
+
+```bash
+tailscale serve --bg --https=443 http://127.0.0.1:3333
+```
+
+Leave Tailscale Funnel off. The URL looks like `https://<host>.<tailnet>.ts.net/mcp`. The bot has to be on the tailnet (`tailscale up` on the bot) before that name resolves.
+
+Grok, from a machine that can reach the tailnet:
+
+```bash
+grok mcp add --transport http eacli https://<host>.<tailnet>.ts.net/mcp \
+  --header "Authorization: Bearer ${EACLI_MCP_TOKEN}"
+```
+
+```toml
+[mcp_servers.eacli]
+url = "https://<host>.<tailnet>.ts.net/mcp"
+tool_timeout_sec = 300
+enabled = true
+
+[mcp_servers.eacli.headers]
+Authorization = "Bearer ${EACLI_MCP_TOKEN}"
+```
+
+`tool_timeout_sec` of **300** covers a slow portal call. The HTTP server allows the same window for one request.
+
+| Env | Default | Meaning |
+|-----|---------|---------|
+| `EACLI_MCP_HOST` | `127.0.0.1` | Bind address. Anything other than loopback requires `EACLI_MCP_TOKEN`. |
+| `EACLI_MCP_PORT` | `3333` | Bind port. |
+| `EACLI_MCP_TOKEN` | unset | Bearer token for `/mcp`. Set this before `tailscale serve`. |
+| `EACLI_MCP_ALLOWED_HOSTS` | unset | Extra `Host` names. With a token and this unset, Tailscale’s MagicDNS name is accepted. |
+
+`GET /healthz` is unauthenticated and returns `{ "ok": true, "service": "eacli" }` only. Tool calls run one at a time because they share one Chromium session.
+
+Stdio (`bin/run-mcp.sh`) is unchanged for OpenClaw, Cursor, and a Grok on the same machine as the login.
+
+---
+
 ## Without MCP (shell / tools.json)
 
 Use **[tools.json](tools.json)** (regenerate: `npm run generate-tools`) and run:

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-10
+
+### Added
+
+- **Streamable HTTP MCP** — `npm run mcp:http` and `bin/run-mcp-http.sh` serve the same tools on `127.0.0.1:3333/mcp` so a remote agent can call them. Meant to run on the host that holds the Everyone Active login (oakclaw, or any other machine) and to be published with Tailscale Serve.
+- **Bearer token** — `EACLI_MCP_TOKEN`. Required when binding off loopback. `GET /healthz` stays unauthenticated and returns no booking data.
+- **One Playwright call at a time** — tool calls queue inside the process.
+- **Service templates** — `deploy/eacli-mcp.service` (systemd) and `deploy/com.eacli.mcp.plist` (launchd). Paths are placeholders.
+
+### Changed
+
+- Dependency bumps within the current major: MCP SDK, Playwright, zod, tsx, `@types/node`. Express 5 is a direct dependency of the HTTP server. axios stays on 1.18 because 1.21’s types no longer match `axios-cookiejar-support` 3.
+
 ## [1.6.0] - 2026-07-11
 
 ### Added

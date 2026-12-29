@@ -20,7 +20,7 @@ Everyone Active gym bookings CLI + MCP server. **Read this file, [OPENCLAW.md](O
 |-----|---------|
 | [OPENCLAW.md](OPENCLAW.md) | **OpenClaw first-stop** — MCP setup, skill, playbook, logs |
 | [skills/eacli/SKILL.md](skills/eacli/SKILL.md) | Portable agent skill (workflows + pitfalls) |
-| [docs/agents.md](docs/agents.md) | **Canonical agent guide** — OpenClaw, Cursor, MCP, workflows, pitfalls |
+| [docs/agents.md](docs/agents.md) | **Canonical agent guide** — OpenClaw, Cursor, MCP, workflows, pitfalls, remote HTTP over Tailscale |
 | [docs/examples.md](docs/examples.md) | CLI examples and sample JSON |
 | [docs/tools.json](docs/tools.json) | Tool schemas for shell agents without MCP (`npm run generate-tools` to refresh) |
 | [docs/hermes.md](docs/hermes.md) | Hermes-only setup (optional) |
@@ -29,7 +29,7 @@ Everyone Active gym bookings CLI + MCP server. **Read this file, [OPENCLAW.md](O
 
 `list_members`, `list_bookings`, `list_favourites`, `check_availability`, `book_class`, `cancel_booking`, `login`, `doctor`
 
-MCP server instructions are also embedded in [src/mcp/server.ts](src/mcp/server.ts) (loaded at runtime).
+MCP server instructions are also embedded in [src/mcp/createServer.ts](src/mcp/createServer.ts) (stdio and HTTP).
 
 ## CLI fallback (no MCP)
 

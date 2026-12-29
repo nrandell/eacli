@@ -42,6 +42,8 @@ openclaw mcp reload
 
 **Timeout must be ≥ 180s.** Playwright operations often take 30–90s; network retries can take longer.
 
+OpenClaw on the same machine as the login should keep using this stdio server. A remote agent (Grok Bot over Tailscale) uses the HTTP server instead — see [docs/agents.md](docs/agents.md) “Remote HTTP MCP”. Run that on the host that has the EA credentials (oakclaw or elsewhere), not necessarily the machine you edit from.
+
 ## Skill
 
 Install/load [`skills/eacli`](skills/eacli) into OpenClaw’s skills path (symlink or copy).  
@@ -116,4 +118,4 @@ npm run dev -- doctor --json
 
 ## Version
 
-eacli **1.6.0+**: navigation retries, `NETWORK_ERROR`, always-on run logs, OpenClaw skill pack.
+eacli **1.7.0+**: Streamable HTTP MCP for a remote agent, plus the 1.6 navigation retries, `NETWORK_ERROR`, run logs, and OpenClaw skill pack.

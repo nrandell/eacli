@@ -19,6 +19,9 @@ import { hasMultipleProfiles, listProfileSummaries, type ResolvedProfile } from 
 import { endRunLog, startRunLog } from '../runLog.js';
 import type { ToolName } from '../tools/schema.js';
 import { toolInputSchemas } from '../tools/schema.js';
+import { createSerialQueue } from './queue.js';
+
+const enqueue = createSerialQueue();
 
 async function withAuthenticatedPage<T>(
   command: string,
@@ -72,6 +75,10 @@ export async function executeTool(
   name: ToolName,
   args: unknown
 ): Promise<EacliResponse<unknown>> {
+  return enqueue(() => runTool(name, args));
+}
+
+async function runTool(name: ToolName, args: unknown): Promise<EacliResponse<unknown>> {
   const schema = toolInputSchemas[name];
   const parsed = schema.safeParse(args ?? {});
   if (!parsed.success) {

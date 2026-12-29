@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { findMatchingManageBookingRow, parseManageBookings } from '../src/cancelBooking.js';
+import { parseSessionDateLabel } from '../src/favourites.js';
 import {
   bookingSessionKey,
   groupBookingsBySession,
@@ -151,9 +152,16 @@ test('groupBookingsBySession groups waitlist + confirmed into five sessions', ()
 
 test('findMatchingManageBookingRow locates confirmed HIIT when waitlist table is present', () => {
   const rows = parseManageBookings(loadFixture('manage-bookings-waitlist-and-confirmed.html'));
+  const session = parseSessionDateLabel('Sat 13 Jun');
+  assert.ok(session);
+  const date = [
+    session.getFullYear(),
+    String(session.getMonth() + 1).padStart(2, '0'),
+    String(session.getDate()).padStart(2, '0'),
+  ].join('-');
   const row = findMatchingManageBookingRow(rows, {
     activity: 'hiit',
-    date: '2026-06-13',
+    date,
     memberName: 'Nick Randell',
   });
 

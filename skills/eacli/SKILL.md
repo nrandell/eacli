@@ -19,6 +19,8 @@ description: >
 | 1 | MCP tools (`list_members`, `check_availability`, `book_class`, …) with **timeout ≥ 180s** |
 | 2 | CLI from repo root with **`--json`**: `npm run dev -- <cmd> --json` |
 
+A remote agent uses the same tool names over HTTP. The server runs on the machine with the EA login. See `docs/agents.md` (“Remote HTTP MCP”).
+
 Do **not** rely on human-only CLI progress text as the only success signal — parse JSON `ok` / `error.code`.
 
 ## Hard rules

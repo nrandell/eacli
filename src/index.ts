@@ -23,6 +23,7 @@ import {
 } from './output.js';
 import { hasMultipleProfiles, listProfileSummaries } from './profiles.js';
 import { endRunLog, startRunLog } from './runLog.js';
+import { VERSION } from './version.js';
 
 interface GlobalOptions {
   json?: boolean;
@@ -133,7 +134,7 @@ program
   .description(
     'CLI to manage bookings at Everyone Active centres (uses Playwright). Sessions are saved per profile in .eacli-session/.'
   )
-  .version('1.6.0')
+  .version(VERSION)
   .option('--json', 'Emit JSON on stdout (for LLM / automation)')
   .option('--profile <key>', 'Login profile key (separate EA account; see .eacli-profiles.json)')
   .hook('preAction', () => {

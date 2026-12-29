@@ -144,6 +144,10 @@ MCP tools: `list_members`, `list_bookings`, `check_availability`, `book_class`, 
 
 Cursor also has [`.cursor/skills/eacli/SKILL.md`](.cursor/skills/eacli/SKILL.md) (points at `docs/agents.md`). Hermes users: **[docs/hermes.md](docs/hermes.md)**.
 
+### HTTP MCP on another machine
+
+Stdio MCP only works when the agent and Playwright share a machine. Grok Bot does not. Run the HTTP server on the host that has the Everyone Active login — oakclaw (`ssh nick@oakclaw`), or any other machine — and publish it on your tailnet. Setup, the bearer token, and the Grok `url` config are in **[docs/agents.md](docs/agents.md)** under “Remote HTTP MCP”.
+
 ## Build and development
 
 | Script | Purpose |
@@ -152,6 +156,7 @@ Cursor also has [`.cursor/skills/eacli/SKILL.md`](.cursor/skills/eacli/SKILL.md)
 | `npm run build` | Compile `src/` → `dist/` |
 | `npm start -- <cmd>` | Run compiled `dist/index.js` |
 | `npm run mcp` | MCP server on stdio |
+| `npm run mcp:http` | MCP server on Streamable HTTP (remote agent over Tailscale) |
 | `npm run generate-tools` | Refresh `docs/tools.json` |
 
 Project layout:
