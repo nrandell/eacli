@@ -159,6 +159,9 @@
               "type": "string",
               "description": "Session date: natural language (saturday, next sunday, today) or ISO (2026-05-25) or UK (25/05/2026). Prefer explicit DD/MM/YYYY or YYYY-MM-DD for reliability and edge-of-window classes."
             },
+            "time": {
+              "type": "string"
+            },
             "profile": {
               "type": "string"
             },

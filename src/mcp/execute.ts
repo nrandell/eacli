@@ -206,9 +206,10 @@ async function runTool(name: ToolName, args: unknown): Promise<EacliResponse<unk
     }
 
     case 'cancel_booking': {
-      const { activity, date, member, profile } = input as {
+      const { activity, date, time, member, profile } = input as {
         activity: string;
         date: string;
+        time?: string;
         member?: string;
         profile?: string;
       };
@@ -221,11 +222,12 @@ async function runTool(name: ToolName, args: unknown): Promise<EacliResponse<unk
             {
               activity,
               date,
+              ...(time ? { time } : {}),
               ...(member ? { memberName: member } : { memberName: activeProfile.name }),
             },
             activeProfile
           ),
-        { activity, date, member, profile }
+        { activity, date, time, member, profile }
       );
     }
 

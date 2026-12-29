@@ -51,6 +51,10 @@ export const toolInputShapes = {
   cancel_booking: {
     activity: activityParam,
     date: dateParam,
+    time: z
+      .string()
+      .optional()
+      .describe('Start time HH:MM, only needed when more than one booking matches that day'),
     profile: profileParam,
     member: memberParam,
   },

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-12-29
+
+### Fixed
+- `cancel_booking` / `bookings cancel` now clicks the requested member's row. Household members share the same cancel link id, so the first match (possibly another member's booking) was cancelled.
+- No fallback to another member's booking when the requested member has none.
+- `confirmed` now means the booking has gone from Manage Bookings.
+
+### Added
+- Optional `time` (HH:MM) argument / `--time` option for two matching bookings on one day.
+
 ## [1.8.0] - 2026-12-29
 
 ### Changed

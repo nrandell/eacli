@@ -150,6 +150,7 @@ bookingsCmd
   .option('--member <name>', 'Member / profile name (partial match; default: active profile)')
   .requiredOption('--activity <name>', 'Activity name (partial match, e.g. hiit)')
   .requiredOption('--date <date>', 'Date of the booking (e.g. saturday, 2026-05-24)')
+  .option('--time <hh:mm>', 'Start time, if more than one booking matches that day')
   .option('--debug', 'Enable verbose debug logging')
   .action(async (options) => {
     await withAuth(
@@ -164,6 +165,7 @@ bookingsCmd
             ...(options.member ? { memberName: options.member } : { memberName: profile.name }),
             activity: options.activity,
             date: options.date,
+            ...(options.time ? { time: options.time } : {}),
           },
           profile
         ),
