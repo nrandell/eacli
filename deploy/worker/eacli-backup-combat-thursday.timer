@@ -1,0 +1,9 @@
+[Unit]
+Description=eacli 03:00 backup booking: combat thursday
+
+[Timer]
+OnCalendar=Thu *-*-* 03:00:00 Europe/London
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,29 @@
+# Streamable HTTP MCP for eacli.
+#
+# Run this on the host that has the Everyone Active credentials and a
+# Playwright browser. That can be oakclaw (`ssh nick@oakclaw`) or any other
+# machine. Edit the three paths and the User, then:
+#
+#   sudo cp deploy/eacli-mcp.service /etc/systemd/system/eacli-mcp.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now eacli-mcp
+#
+# Put EACLI_MCP_TOKEN in the EnvironmentFile (.env). Do not paste it here.
+# Publish on the tailnet with: tailscale serve --bg --https=443 http://127.0.0.1:3333
+
+[Unit]
+Description=eacli MCP (Streamable HTTP)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nick
+WorkingDirectory=/home/nick/eacli
+EnvironmentFile=/home/nick/eacli/.env
+ExecStart=/home/nick/eacli/bin/run-mcp-http.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

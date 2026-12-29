@@ -1,7 +1,7 @@
 import type { Page } from 'playwright';
 import * as cheerio from 'cheerio';
 import chalk from 'chalk';
-import { SELECT_SITE_URL, ensureNoErrorPage, ensurePreferredSite } from './connect.js';
+import { MEMBER_HOME_URL, SELECT_SITE_URL, ensureNoErrorPage, ensurePreferredSite } from './connect.js';
 import { collectManageBookingRows } from './cancelBooking.js';
 import {
   collectFavouritesForMember,
@@ -12,12 +12,19 @@ import {
 } from './favourites.js';
 import { resolveMember, type LinkedMember } from './members.js';
 import { safeGoto } from './nav.js';
+import { getBookings } from './bookings.js';
+import { findHeldBooking } from './heldBooking.js';
 import type { ResolvedProfile } from './profiles.js';
 import { getActiveRunLog } from './runLog.js';
 
 /** In-centre group classes (HIIT, Combat, etc.) — not "Group Exercise - Virtual". */
 const GROUP_EXERCISE_IN_PERSON_SELECTOR =
   '[data-qa-id="button-ActivityID=166GRPEX"], input.BookingLinkButton[value*="Group Exercise 16+"]';
+
+/** Site picker buttons, or the activity group grid if the portal skips the picker. */
+const SITE_READY_SELECTOR = 'input.BookingLinkButton, [id*="activityGroupsGrid"] input';
+
+const FAVOURITE_ATTEMPTS = 2;
 
 const DAY_TOKENS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -105,11 +112,10 @@ export function isAlreadyBookedPageMessage(msg: string | undefined): boolean {
   return /already booked/i.test(msg);
 }
 
-/** Detects page messages from QuickBook/fav path that often hide real slots for secondary members (e.g. Hayley). */
-function isMemberContextOrBookedEmptyMessage(msg: string | undefined): boolean {
-  if (!msg) return false;
-  const m = msg.toLowerCase();
-  return isAlreadyBookedPageMessage(msg) || /booking on behalf of|you're booking on behalf/i.test(m);
+/** Banner on the favourites path that can hide real slots for secondary members. Not an "already booked" answer. */
+export function isOnBehalfMessage(msg: string | undefined): boolean {
+  if (!msg || isAlreadyBookedPageMessage(msg)) return false;
+  return /booking on behalf of/i.test(msg);
 }
 
 /** Activity group names from mrmselectActivityGroup.aspx (e.g. Group Exercise 16+ Yrs vs Virtual). */
@@ -139,7 +145,7 @@ async function openViaFavourite(page: Page, favourite: Favourite): Promise<void>
     : page.locator('#collapseQuickBook a.btn-primary').filter({ hasText: new RegExp(favourite.name.split(/\s+/)[0]!, 'i') }).first();
 
   await favLink.click();
-  await page.waitForURL(/mrmClassStatus\.aspx/i, { timeout: 30000 });
+  await page.waitForURL(/mrmClassStatus\.aspx/i, { timeout: 60000 });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await waitForClassStatusContent(page);
 }
@@ -236,7 +242,11 @@ export async function navigateToGroupExerciseList(page: Page): Promise<void> {
   const log = getActiveRunLog();
   if (!/mrmselectActivityGroup\.aspx/i.test(page.url()) && !/mrmSelectActivity\.aspx/i.test(page.url())) {
     log?.phase('select-site');
-    await safeGoto(page, SELECT_SITE_URL, { timeout: 20000, label: 'select-site' });
+    await safeGoto(page, SELECT_SITE_URL, {
+      waitUntil: 'commit',
+      readySelector: SITE_READY_SELECTOR,
+      label: 'select-site',
+    });
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
     await ensurePreferredSite(page);
   }
@@ -246,7 +256,7 @@ export async function navigateToGroupExerciseList(page: Page): Promise<void> {
     const groupBtn = page.locator(GROUP_EXERCISE_IN_PERSON_SELECTOR).first();
     await groupBtn.waitFor({ state: 'visible', timeout: 15000 });
     await groupBtn.click();
-    await page.waitForURL(/mrmSelectActivity\.aspx/i, { timeout: 30000 });
+    await page.waitForURL(/mrmSelectActivity\.aspx/i, { timeout: 60000 });
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   }
 }
@@ -307,7 +317,7 @@ async function clickActivityOnList(
     );
     if (exact) {
       await buttons.filter({ hasText: exact }).first().click();
-      await page.waitForURL(/mrmClassStatus\.aspx/i, { timeout: 30000 });
+      await page.waitForURL(/mrmClassStatus\.aspx/i, { timeout: 60000 });
       await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
       await waitForClassStatusContent(page);
       return exact;
@@ -321,7 +331,7 @@ async function clickActivityOnList(
       console.log(chalk.gray(`[debug] Matched activity "${activityQuery}" → "${match}"`));
     }
     await buttons.filter({ hasText: match }).first().click();
-    await page.waitForURL(/mrmClassStatus\.aspx/i, { timeout: 30000 });
+    await page.waitForURL(/mrmClassStatus\.aspx/i, { timeout: 60000 });
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
     await waitForClassStatusContent(page);
     return match;
@@ -384,37 +394,41 @@ export interface OpenClassStatusResult {
   activityLabel: string;
   source: 'favourite' | 'browse';
   pageMessage?: string;
+  /** Set when the portal reply was ambiguous and the bookings list settled it. */
+  held?: boolean;
 }
 
 /** Navigate to the class status (slot picker) page for an activity. */
 export async function openClassStatus(page: Page, options: OpenClassStatusOptions): Promise<OpenClassStatusResult> {
   const member = await resolveMember(page, options.memberName, options.activeProfile);
-  let favourites = await collectFavouritesForMember(page, member ?? undefined);
-  if (favourites.length === 0) {
-    favourites = favouritesFromBookingRows(await collectManageBookingRows(page));
-  }
+  const targetDate = options.date?.trim() ? resolveTargetDate(options.date) : undefined;
   let activityLabel = options.activity;
   let source: 'favourite' | 'browse' = 'browse';
 
-  const targetDate = options.date?.trim() ? resolveTargetDate(options.date) : undefined;
-
-  if (favourites.length > 0) {
+  for (let attempt = 1; attempt <= FAVOURITE_ATTEMPTS && source === 'browse'; attempt++) {
     try {
+      if (!/memberHomePage\.aspx/i.test(page.url())) {
+        await safeGoto(page, MEMBER_HOME_URL, { label: 'member-home' });
+      }
+      let favourites = await collectFavouritesForMember(page, member ?? undefined);
+      if (favourites.length === 0) {
+        favourites = favouritesFromBookingRows(await collectManageBookingRows(page));
+        await safeGoto(page, MEMBER_HOME_URL, { label: 'member-home' });
+      }
       const favourite = findFavourite(favourites, options.activity, targetDate);
+      await openViaFavourite(page, favourite);
       activityLabel = favourite.name;
       source = 'favourite';
-      if (process.env.DEBUG) {
-        console.log(chalk.gray(`[debug] Opening class status via QuickBook: ${activityLabel}`));
-      }
-      await openViaFavourite(page, favourite);
-    } catch {
-      if (process.env.DEBUG) console.log(chalk.gray('[debug] Favourite not found, using Make a Booking browse'));
-      activityLabel = await openViaBrowse(page, options.activity, targetDate);
-      source = 'browse';
+    } catch (err: unknown) {
+      getActiveRunLog()?.warn('favourite route failed', {
+        attempt,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
-  } else {
+  }
+
+  if (source === 'browse') {
     activityLabel = await openViaBrowse(page, options.activity, targetDate);
-    source = 'browse';
   }
 
   await ensureNoErrorPage(page, 'class-status');
@@ -424,24 +438,43 @@ export async function openClassStatus(page: Page, options: OpenClassStatusOption
   const sessions = parseClassStatusSessions(html);
   const pageMessage = getClassStatusPageMessage(html);
 
-  if (sessions.length === 0 && pageMessage && source === 'favourite' && isMemberContextOrBookedEmptyMessage(pageMessage)) {
-    if (process.env.DEBUG) {
-      console.log(chalk.gray('[debug] QuickBook/favourite showed no slots (may be member context "on behalf of" or already booked); trying browse path'));
+  let held: boolean | undefined;
+  const isHeld = async (): Promise<boolean> => {
+    const who = member?.name ?? options.activeProfile?.name ?? '';
+    return Boolean(findHeldBooking(await getBookings(page), who, normalizeActivityQuery(options.activity), targetDate));
+  };
+
+  if (sessions.length === 0 && pageMessage) {
+    // The portal says "nothing available, or you are already booked": ask the bookings list.
+    if (isAlreadyBookedPageMessage(pageMessage)) held = await isHeld();
+    if (source === 'favourite' && (held === false || isOnBehalfMessage(pageMessage))) {
+      try {
+        const browseLabel = await openViaBrowse(page, options.activity, targetDate);
+        await ensureNoErrorPage(page, 'class-status');
+        const browseHtml = await page.content();
+        const msg = getClassStatusPageMessage(browseHtml);
+        if (isAlreadyBookedPageMessage(msg) && parseClassStatusSessions(browseHtml).length === 0) {
+          held ??= await isHeld();
+        }
+        return {
+          activityLabel: browseLabel,
+          source: 'browse',
+          ...(msg ? { pageMessage: msg } : {}),
+          ...(held !== undefined && isAlreadyBookedPageMessage(msg) ? { held } : {}),
+        };
+      } catch (err: unknown) {
+        getActiveRunLog()?.warn('browse fallback failed; keeping favourites answer', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+        await page.goto('about:blank');
+      }
     }
-    activityLabel = await openViaBrowse(page, options.activity, targetDate);
-    source = 'browse';
-    await ensureNoErrorPage(page, 'class-status');
-    const msg = getClassStatusPageMessage(await page.content());
-    return {
-      activityLabel,
-      source,
-      ...(msg ? { pageMessage: msg } : {}),
-    };
   }
 
   return {
     activityLabel,
     source,
     ...(pageMessage ? { pageMessage } : {}),
+    ...(held !== undefined ? { held } : {}),
   };
 }

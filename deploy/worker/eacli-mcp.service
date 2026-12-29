@@ -1,0 +1,16 @@
+[Unit]
+Description=eacli MCP (Streamable HTTP)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/eacli
+Environment=PATH=%h/.nvm/versions/node/v24.22.3/bin:/usr/local/bin:/usr/bin:/bin
+Environment=TZ=Europe/London
+Environment=EACLI_MCP_HOST=127.0.0.1
+ExecStart=%h/eacli/bin/run-mcp-http.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

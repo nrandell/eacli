@@ -5,7 +5,57 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.3] - 2026-12-29
+
+### Fixed
+- `list_bookings` reported a waiting-list place as "Confirmed" when another household member was confirmed on the same class. Members now share an entry only when their status matches.
+- The upcoming-panel fallback reports status "Unknown" instead of assuming "Confirmed".
+- An ambiguous "already booked" reply reached by browsing is now checked against the bookings list too, not only one reached through a favourite.
+- `bin/book-with-retry.sh` reported successful bookings as failed. It now uses `book-and-verify` and its exit code.
+
+### Documentation
+- The `/private_<token>` MCP path, which needs no `Authorization` header.
+
+## [1.8.2] - 2026-12-29
+
+### Fixed
+- With two profiles configured, bookings went to whichever household member the portal last had selected (nick's login could book Hayley). The profile's own member is now selected first, and booking stops if the confirm page names someone else.
+
+## [1.8.1] - 2026-12-29
+
+### Fixed
+- `cancel_booking` / `bookings cancel` now clicks the requested member's row. Household members share the same cancel link id, so the first match (possibly another member's booking) was cancelled.
+- No fallback to another member's booking when the requested member has none.
+- `confirmed` now means the booking has gone from Manage Bookings.
+
+### Added
+- Optional `time` (HH:MM) argument / `--time` option for two matching bookings on one day.
+
+## [1.8.0] - 2026-12-29
+
+### Changed
+- Check and book use the QuickBook favourites route first (two attempts); Make a Booking browse runs only if that fails. The portal's "no available activities, or you are already booked" reply is now checked against the bookings list, so `alreadyBooked` and ALREADY_BOOKED mean the class is really held; browse runs only when it is not.
+- Page navigation timeout 45s, four attempts spaced 10s, 30s and 60s. Click navigations wait up to 60s. HTTP MCP request limit 10 minutes.
+- Site-select navigation waits for "commit" and then for the page's buttons.
+
+### Added
+- `book_and_verify` MCP tool and `book-and-verify` CLI command.
+- `bin/backup-book.sh` and systemd units in `deploy/worker/` for the weekly 03:00 bookings.
+
 ## [Unreleased]
+
+## [1.7.0] - 2026-11-10
+
+### Added
+
+- **Streamable HTTP MCP** — `npm run mcp:http` and `bin/run-mcp-http.sh` serve the same tools on `127.0.0.1:3333/mcp` so a remote agent can call them. Meant to run on the host that holds the Everyone Active login (oakclaw, or any other machine) and to be published with Tailscale Serve.
+- **Bearer token** — `EACLI_MCP_TOKEN`. Required when binding off loopback. `GET /healthz` stays unauthenticated and returns no booking data.
+- **One Playwright call at a time** — tool calls queue inside the process.
+- **Service templates** — `deploy/eacli-mcp.service` (systemd) and `deploy/com.eacli.mcp.plist` (launchd). Paths are placeholders.
+
+### Changed
+
+- Dependency bumps within the current major: MCP SDK, Playwright, zod, tsx, `@types/node`. Express 5 is a direct dependency of the HTTP server. axios stays on 1.18 because 1.21’s types no longer match `axios-cookiejar-support` 3.
 
 ## [1.6.0] - 2026-07-11
 

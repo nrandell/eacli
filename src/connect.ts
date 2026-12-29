@@ -37,7 +37,7 @@ export async function ensurePreferredSite(page: Page): Promise<void> {
 
   await siteBtn.click();
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await page.waitForURL(/mrmselectActivityGroup\.aspx/i, { timeout: 30000 }).catch(() => {});
+  await page.waitForURL(/mrmselectActivityGroup\.aspx/i, { timeout: 60000 }).catch(() => {});
 }
 
 /**

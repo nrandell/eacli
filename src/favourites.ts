@@ -74,7 +74,7 @@ export async function collectFavouritesForMember(page: Page, member?: LinkedMemb
 /** Fetch QuickBook favourites from the Connect member home page. */
 export async function getFavourites(page: Page): Promise<Favourite[]> {
   if (!page.url().includes('memberHomePage.aspx')) {
-    await safeGoto(page, MEMBER_HOME_URL, { timeout: 20000, label: 'member-home' });
+    await safeGoto(page, MEMBER_HOME_URL, { label: 'member-home' });
   }
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await ensureNoErrorPage(page, 'member-home');

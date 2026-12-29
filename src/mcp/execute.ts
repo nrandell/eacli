@@ -1,5 +1,6 @@
 import type { Page } from 'playwright';
 import { closeAuthenticated, getAuthenticatedContext, type AuthOptions, type AuthResult } from '../auth.js';
+import { bookAndVerify } from '../bookAndVerify.js';
 import { bookClass } from '../booking.js';
 import { cancelBooking } from '../cancelBooking.js';
 import { getBookings } from '../bookings.js';
@@ -19,6 +20,9 @@ import { hasMultipleProfiles, listProfileSummaries, type ResolvedProfile } from 
 import { endRunLog, startRunLog } from '../runLog.js';
 import type { ToolName } from '../tools/schema.js';
 import { toolInputSchemas } from '../tools/schema.js';
+import { createSerialQueue } from './queue.js';
+
+const enqueue = createSerialQueue();
 
 async function withAuthenticatedPage<T>(
   command: string,
@@ -72,6 +76,10 @@ export async function executeTool(
   name: ToolName,
   args: unknown
 ): Promise<EacliResponse<unknown>> {
+  return enqueue(() => runTool(name, args));
+}
+
+async function runTool(name: ToolName, args: unknown): Promise<EacliResponse<unknown>> {
   const schema = toolInputSchemas[name];
   const parsed = schema.safeParse(args ?? {});
   if (!parsed.success) {
@@ -181,10 +189,27 @@ export async function executeTool(
       );
     }
 
-    case 'cancel_booking': {
+    case 'book_and_verify': {
       const { activity, date, member, profile } = input as {
         activity: string;
         date: string;
+        member?: string;
+        profile?: string;
+      };
+      return withAuthenticatedPage(
+        name,
+        authOptionsFromInput({ profile, member, requireExplicit: !profile && !member }),
+        (page, activeProfile) =>
+          bookAndVerify(page, { activity, date, memberName: member?.trim() || activeProfile.name }, activeProfile),
+        { activity, date, member, profile }
+      );
+    }
+
+    case 'cancel_booking': {
+      const { activity, date, time, member, profile } = input as {
+        activity: string;
+        date: string;
+        time?: string;
         member?: string;
         profile?: string;
       };
@@ -197,11 +222,12 @@ export async function executeTool(
             {
               activity,
               date,
+              ...(time ? { time } : {}),
               ...(member ? { memberName: member } : { memberName: activeProfile.name }),
             },
             activeProfile
           ),
-        { activity, date, member, profile }
+        { activity, date, time, member, profile }
       );
     }
 

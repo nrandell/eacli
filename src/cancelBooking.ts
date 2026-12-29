@@ -27,6 +27,8 @@ export interface CancelBookingOptions {
   memberName?: string;
   activity: string;
   date: string;
+  /** Optional start time (HH:MM) to pick between sessions on the same day. */
+  time?: string;
 }
 
 export interface CancelBookingResult {
@@ -43,13 +45,20 @@ function normalizeActivity(s: string): string {
 function matchesActivity(rowActivity: string, query: string): boolean {
   const q = normalizeActivity(query);
   const n = normalizeActivity(rowActivity);
-  return n.includes(q) || q.includes(n);
+  if (!q || (n.startsWith('vir') && !q.startsWith('vir'))) return false;
+  return n.includes(q);
 }
 
 function matchesMember(rowMember: string, memberName: string): boolean {
   const q = memberName.trim().toLowerCase();
   const n = rowMember.trim().toLowerCase();
+  if (!n) return false;
   return n.includes(q) || q.includes(n);
+}
+
+function startTime(value: string): string {
+  const match = value.match(/(\d{1,2}):(\d{2})/);
+  return match ? `${match[1]!.padStart(2, '0')}:${match[2]}` : '';
 }
 
 function rowSessionDate(row: ManageBookingRow): Date | null {
@@ -233,7 +242,7 @@ async function findNextPageControl(page: Page): Promise<import('playwright').Loc
  * Use this for list_bookings flows that need complete household attribution.
  */
 export async function collectManageBookingRows(page: Page): Promise<ManageBookingRow[]> {
-  await safeGoto(page, MANAGE_BOOKINGS_URL, { timeout: 20000, label: 'manage-bookings' });
+  await safeGoto(page, MANAGE_BOOKINGS_URL, { label: 'manage-bookings' });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await ensureNoErrorPage(page, 'manage-bookings');
 
@@ -287,33 +296,22 @@ export async function collectManageBookingRows(page: Page): Promise<ManageBookin
   return allRows;
 }
 
-function cancelIdFromQa(qa: string): string | undefined {
-  return qa.match(/Cancel-ID(\S+)/)?.[1];
-}
-
 export function findMatchingManageBookingRow(
   rows: ManageBookingRow[],
   options: CancelBookingOptions
 ): ManageBookingRow {
   const targetDate = resolveTargetDate(options.date);
-  let candidates = rows.filter((row) => {
+  const wantedTime = options.time?.trim() ? startTime(options.time) : undefined;
+  if (wantedTime === '') throw new Error(`Invalid time "${options.time}". Use HH:MM.`);
+  const attributed = rows.some((row) => row.member.trim());
+  const candidates = rows.filter((row) => {
     const sessionDate = rowSessionDate(row);
     if (!sessionDate || !sameCalendarDay(sessionDate, targetDate)) return false;
     if (!matchesActivity(row.activity, options.activity)) return false;
-    if (options.memberName?.trim() && !matchesMember(row.member, options.memberName)) return false;
+    if (wantedTime && startTime(row.time) !== wantedTime) return false;
+    if (options.memberName?.trim() && attributed && !matchesMember(row.member, options.memberName)) return false;
     return true;
   });
-
-  if (options.memberName?.trim() && candidates.length === 0) {
-    candidates = rows.filter((row) => {
-      const sessionDate = rowSessionDate(row);
-      return (
-        sessionDate &&
-        sameCalendarDay(sessionDate, targetDate) &&
-        matchesActivity(row.activity, options.activity)
-      );
-    });
-  }
 
   if (candidates.length === 0) {
     const available = rows
@@ -328,11 +326,38 @@ export function findMatchingManageBookingRow(
   if (candidates.length > 1) {
     const list = candidates.map((r) => `${r.date} ${r.time} (${r.member})`).join('; ');
     throw new Error(
-      `Multiple bookings match "${options.activity}" on ${options.date}: ${list}. Use --member to disambiguate.`
+      `Multiple bookings match "${options.activity}" on ${options.date}: ${list}. Use --member or --time to disambiguate.`
     );
   }
 
   return candidates[0]!;
+}
+
+/**
+ * The cancel link for exactly this member's row. Household members booked on the same
+ * session share an identical data-qa-id, so the link alone does not identify the booking.
+ */
+export function cancelLinkFor(page: Page, row: ManageBookingRow): import('playwright').Locator {
+  const qa = row.cancelQaId.replace(/["\\]/g, '\\$&');
+  const linkSelector = `a[data-qa-id="${qa}"]`;
+  let tableRow = page
+    .locator('table[id*="gvBookings"] tr')
+    .filter({ has: page.locator(linkSelector) });
+  if (row.member.trim()) {
+    tableRow = tableRow.filter({
+      has: page.getByRole('cell', { name: row.member.trim(), exact: true, includeHidden: true }),
+    });
+  }
+  return tableRow.locator(linkSelector);
+}
+
+function isSameBooking(a: ManageBookingRow, b: ManageBookingRow): boolean {
+  return (
+    a.member === b.member &&
+    a.date === b.date &&
+    startTime(a.time) === startTime(b.time) &&
+    normalizeActivity(a.activity) === normalizeActivity(b.activity)
+  );
 }
 
 /** Cancel a booking via Manage Bookings. */
@@ -354,24 +379,12 @@ export async function cancelBooking(
     ...(member?.name ? { memberName: member.name } : {}),
   });
 
-  const cancelId = cancelIdFromQa(row.cancelQaId);
-  if (!cancelId) {
-    throw new Error(`Could not find cancel action for ${row.activity} on ${row.date}.`);
-  }
-
   const sessionLabel = `${row.date}, ${row.time.match(/(\d{1,2}:\d{2})/)?.[1] ?? row.time}`;
 
   if (process.env.DEBUG) {
     console.log(chalk.gray(`[debug] Cancelling: ${row.activity} — ${sessionLabel} (${row.member})`));
-    console.log(chalk.gray(`[debug] Cancel ID: ${cancelId}`));
+    console.log(chalk.gray(`[debug] Cancel link: ${row.cancelQaId}`));
   }
-
-  const targetDmY = (() => {
-    const d = rowSessionDate(row)!;
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    return `${dd}/${mm}/${d.getFullYear()}`;
-  })();
 
   if (row.cancellable === false) {
     throw new Error(
@@ -379,21 +392,21 @@ export async function cancelBooking(
     );
   }
 
-  const cancelLink = page
-    .locator(
-      `a[data-qa-id*="lnkbutton-Cancel-ID${cancelId}"][data-qa-id*="Date&Time=${targetDmY}"]:not(.aspNetDisabled)`
-    )
-    .first();
-
-  const href = await cancelLink.getAttribute('href').catch(() => null);
+  const cancelLink = cancelLinkFor(page, row);
+  if ((await cancelLink.count()) === 0) {
+    await safeGoto(page, MANAGE_BOOKINGS_URL, { label: 'manage-bookings' });
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  }
+  const matches = await cancelLink.count();
+  const href = matches === 1 ? await cancelLink.getAttribute('href').catch(() => null) : null;
   if (!href) {
     throw new Error(
-      `Cancel action for "${row.activity}" on ${row.date} (${row.member}) is not available (link disabled or missing).`
+      `Cancel action for "${row.activity}" on ${row.date} (${row.member}) is not available (${matches} matching links). Nothing was cancelled.`
     );
   }
 
   await cancelLink.click();
-  await page.waitForURL(/mrmConfirmMove\.aspx/i, { timeout: 30000 });
+  await page.waitForURL(/mrmConfirmMove\.aspx/i, { timeout: 60000 });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await ensureNoErrorPage(page, 'cancel-confirm');
 
@@ -402,16 +415,14 @@ export async function cancelBooking(
   await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1000);
 
-  const bodyText = (await page.textContent('body')) ?? '';
-  const confirmed =
-    /cancelled|cancellation complete|successfully cancelled|booking has been cancelled/i.test(bodyText) ||
-    /mrmViewMyBookings|memberHomePage/i.test(page.url());
-
   if (process.env.DEBUG) {
     console.log(chalk.gray(`[debug] Final URL: ${page.url()}`));
     fs.mkdirSync('.eacli-session', { recursive: true });
     fs.writeFileSync('.eacli-session/last-cancel-result.html', await page.content());
   }
+
+  // Success means the row has gone from Manage Bookings, not what the result page says.
+  const confirmed = !(await collectManageBookingRows(page)).some((r) => isSameBooking(r, row));
 
   return {
     member: row.member || memberLabel,

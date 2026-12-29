@@ -6,12 +6,15 @@ export interface SafeGotoOptions {
   waitUntil?: 'load' | 'domcontentloaded' | 'networkidle' | 'commit';
   /** Max attempts including the first try. Default 3. */
   attempts?: number;
+  /** Element that must appear before an attempt counts as loaded (used with waitUntil "commit"). */
+  readySelector?: string;
   /** Short label for run logs (e.g. "manage-bookings"). */
   label?: string;
 }
 
-const DEFAULT_ATTEMPTS = 3;
-const BACKOFF_MS = [500, 1500, 3000];
+export const NAV_TIMEOUT_MS = 45_000;
+export const DEFAULT_ATTEMPTS = 4;
+export const BACKOFF_MS = [10_000, 30_000, 60_000];
 
 /** True when Playwright / Chromium network errors are worth retrying. */
 export function isRetriableNavError(err: unknown): boolean {
@@ -49,7 +52,7 @@ export async function safeGoto(
   url: string,
   options: SafeGotoOptions = {}
 ): Promise<void> {
-  const timeout = options.timeout ?? 20000;
+  const timeout = options.timeout ?? NAV_TIMEOUT_MS;
   const waitUntil = options.waitUntil ?? 'domcontentloaded';
   const attempts = Math.max(1, options.attempts ?? DEFAULT_ATTEMPTS);
   const label = options.label ?? url;
@@ -61,6 +64,9 @@ export async function safeGoto(
     try {
       log?.phase(`goto ${label}`, { attempt, url, timeout });
       await page.goto(url, { waitUntil, timeout });
+      if (options.readySelector) {
+        await page.locator(options.readySelector).first().waitFor({ state: 'attached', timeout });
+      }
       if (attempt > 1) {
         log?.info(`goto succeeded after retry`, { attempt, label, url });
       }
@@ -76,7 +82,7 @@ export async function safeGoto(
         error: err instanceof Error ? err.message : String(err),
       });
       if (!retriable) break;
-      const delay = BACKOFF_MS[Math.min(attempt - 1, BACKOFF_MS.length - 1)] ?? 3000;
+      const delay = BACKOFF_MS[Math.min(attempt - 1, BACKOFF_MS.length - 1)] ?? 60_000;
       await sleep(delay);
     }
   }

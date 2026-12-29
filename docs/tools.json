@@ -21,7 +21,7 @@
       "type": "function",
       "function": {
         "name": "list_bookings",
-        "description": "List upcoming bookings for the active profile only (one EA login). Household members need separate EA logins in .eacli-profiles.json — pass member or profile to select whose account to use. The portal member switcher no longer works. Pass member or profile to switch. Each booking has a members array and status \"Confirmed\" or \"Waiting List\".",
+        "description": "List upcoming bookings for the active profile only (one EA login). Household members need separate EA logins in .eacli-profiles.json — pass member or profile to select whose account to use. The portal member switcher no longer works. Pass member or profile to switch. Each booking has a members array and status \"Confirmed\" or \"Waiting List\". A class where members have different statuses appears once per status.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -116,6 +116,36 @@
     {
       "type": "function",
       "function": {
+        "name": "book_and_verify",
+        "description": "Book a class in one call: checks existing bookings, books, then verifies via the bookings list. Already booked counts as success (outcome \"already_booked\"). Dates accept saturday, next sunday, today, 2026-05-25, or 25/05/2026. Prefer explicit DD/MM/YYYY or YYYY-MM-DD over natural language for edge-of-window classes. Household members need separate EA logins in .eacli-profiles.json — pass member or profile to select whose account to use. The portal member switcher no longer works. Requires user confirmation.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "activity": {
+              "type": "string",
+              "description": "Activity name (partial match). Prefer compact names: hiit, combat, bodycombat (not spaced portal labels like \"h I I t\"). Portal may display \"H I I T Sat 08:25\" — either form works, but omit day/time unless matching a full label. In-centre classes use Group Exercise 16+ Yrs: \"combat\" Sunday → BodyCombat Sun, Thursday → Combat Thu. Virtual classes are prefixed \"Vir\"."
+            },
+            "date": {
+              "type": "string",
+              "description": "Session date: natural language (saturday, next sunday, today) or ISO (2026-05-25) or UK (25/05/2026). Prefer explicit DD/MM/YYYY or YYYY-MM-DD for reliability and edge-of-window classes."
+            },
+            "profile": {
+              "type": "string"
+            },
+            "member": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "activity",
+            "date"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
         "name": "cancel_booking",
         "description": "Cancel an existing booking for the active profile. Dates accept saturday, next sunday, today, 2026-05-25, or 25/05/2026. Prefer explicit DD/MM/YYYY or YYYY-MM-DD over natural language for edge-of-window classes. Household members need separate EA logins in .eacli-profiles.json — pass member or profile to select whose account to use. The portal member switcher no longer works. Requires user confirmation.",
         "parameters": {
@@ -128,6 +158,9 @@
             "date": {
               "type": "string",
               "description": "Session date: natural language (saturday, next sunday, today) or ISO (2026-05-25) or UK (25/05/2026). Prefer explicit DD/MM/YYYY or YYYY-MM-DD for reliability and edge-of-window classes."
+            },
+            "time": {
+              "type": "string"
             },
             "profile": {
               "type": "string"

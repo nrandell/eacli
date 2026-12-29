@@ -37,9 +37,17 @@ export interface BookClassResult {
   finalUrl?: string;
 }
 
-async function confirmBookingBasket(page: Page): Promise<{ confirmed: boolean; confirmationDetails?: string; finalUrl?: string }> {
+/** The other household member the basket page says it is booking for, if any. */
+export function basketBooksSomeoneElse(pageText: string, memberName: string): string | undefined {
+  const named = pageText.replace(/\s+/g, ' ').match(/booking on behalf of ([\p{L}'’-]+(?: [\p{L}'’-]+)?)/iu)?.[1];
+  if (!named) return undefined;
+  const first = memberName.trim().toLowerCase().split(' ')[0]!;
+  return named.toLowerCase().split(' ')[0] === first ? undefined : named;
+}
+
+async function confirmBookingBasket(page: Page, memberName: string): Promise<{ confirmed: boolean; confirmationDetails?: string; finalUrl?: string }> {
   try {
-    await page.waitForURL(/mrmConfirmBooking\.aspx/i, { timeout: 30000 });
+    await page.waitForURL(/mrmConfirmBooking\.aspx/i, { timeout: 60000 });
   } catch {
     throw new Error('Booking basket did not load after clicking Book');
   }
@@ -48,6 +56,11 @@ async function confirmBookingBasket(page: Page): Promise<{ confirmed: boolean; c
 
   const summary = (await page.locator('#ctl00_MainContent_gvBookings').textContent())?.trim() ?? '';
   if (process.env.DEBUG) console.log(chalk.gray(`[debug] Booking summary: ${summary.slice(0, 200)}`));
+
+  const other = basketBooksSomeoneElse((await page.textContent('body')) ?? '', memberName);
+  if (other) {
+    throw new Error(`The portal would book ${other}, not ${memberName}. Nothing was booked.`);
+  }
 
   const confirmBtn = page.locator('#ctl00_MainContent_btnBasket, input[data-qa-id="button-basket"]').first();
   await confirmBtn.waitFor({ state: 'visible', timeout: 15000 });
@@ -111,6 +124,11 @@ export async function bookClass(
   }
 
   const memberLabel = member?.name ?? options.memberName;
+  if (opened.held === false && isAlreadyBookedPageMessage(opened.pageMessage)) {
+    throw new Error(
+      `No availability for ${opened.activityLabel} on ${dateLabel}, and ${memberLabel} does not hold it. Portal: ${opened.pageMessage}`
+    );
+  }
   if (isAlreadyBookedPageMessage(opened.pageMessage)) {
     throw new EacliCommandError(
       `${memberLabel} is already booked into ${opened.activityLabel} on ${dateLabel}.`,
@@ -177,7 +195,7 @@ export async function bookClass(
   }
 
   log?.phase('confirming-basket');
-  const basketResult = await confirmBookingBasket(page);
+  const basketResult = await confirmBookingBasket(page, member?.name ?? options.memberName);
   const { confirmed, confirmationDetails, finalUrl } = basketResult;
 
   // Always save final page for book attempts (critical for diagnosing confirmed:false cases, races, on-behalf flows).

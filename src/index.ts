@@ -3,6 +3,7 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import { closeAuthenticated, getAuthenticatedContext, type AuthOptions } from './auth.js';
+import { bookAndVerify } from './bookAndVerify.js';
 import { bookClass, type BookClassResult } from './booking.js';
 import { cancelBooking, type CancelBookingResult } from './cancelBooking.js';
 import { getBookings, printBookings } from './bookings.js';
@@ -23,6 +24,7 @@ import {
 } from './output.js';
 import { hasMultipleProfiles, listProfileSummaries } from './profiles.js';
 import { endRunLog, startRunLog } from './runLog.js';
+import { VERSION } from './version.js';
 
 interface GlobalOptions {
   json?: boolean;
@@ -133,7 +135,7 @@ program
   .description(
     'CLI to manage bookings at Everyone Active centres (uses Playwright). Sessions are saved per profile in .eacli-session/.'
   )
-  .version('1.6.0')
+  .version(VERSION)
   .option('--json', 'Emit JSON on stdout (for LLM / automation)')
   .option('--profile <key>', 'Login profile key (separate EA account; see .eacli-profiles.json)')
   .hook('preAction', () => {
@@ -148,6 +150,7 @@ bookingsCmd
   .option('--member <name>', 'Member / profile name (partial match; default: active profile)')
   .requiredOption('--activity <name>', 'Activity name (partial match, e.g. hiit)')
   .requiredOption('--date <date>', 'Date of the booking (e.g. saturday, 2026-05-24)')
+  .option('--time <hh:mm>', 'Start time, if more than one booking matches that day')
   .option('--debug', 'Enable verbose debug logging')
   .action(async (options) => {
     await withAuth(
@@ -162,10 +165,31 @@ bookingsCmd
             ...(options.member ? { memberName: options.member } : { memberName: profile.name }),
             activity: options.activity,
             date: options.date,
+            ...(options.time ? { time: options.time } : {}),
           },
           profile
         ),
       printCancelResult,
+      { activity: options.activity, date: options.date, member: options.member }
+    );
+  });
+
+program
+  .command('book-and-verify')
+  .description('Book a class unless already held, then verify it in the bookings list')
+  .requiredOption('--member <name>', 'Member / profile name (partial match)')
+  .requiredOption('--activity <name>', 'Activity name (partial match, e.g. hiit)')
+  .requiredOption('--date <date>', 'Date to book (e.g. saturday, 2026-05-24, 24/05/2026)')
+  .option('--debug', 'Enable verbose debug logging')
+  .action(async (options) => {
+    await withAuth(
+      'book-and-verify',
+      options.debug,
+      `Booking ${options.activity} for ${options.member} on ${options.date}...`,
+      { member: options.member },
+      (page, profile) =>
+        bookAndVerify(page, { memberName: options.member, activity: options.activity, date: options.date }, profile),
+      (r) => console.log(`${r.outcome}: ${r.member} ${r.activity} ${r.date} ${r.time} (${r.status})`),
       { activity: options.activity, date: options.date, member: options.member }
     );
   });

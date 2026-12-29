@@ -107,6 +107,7 @@ async function listOneActivity(
     ...(member ? { member: member.name } : {}),
     source: opened.source,
     sessions,
+    ...(opened.held !== undefined ? { alreadyBooked: opened.held } : {}),
     ...(opened.pageMessage ? { pageMessage: opened.pageMessage } : {}),
   });
 }
