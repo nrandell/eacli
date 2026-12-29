@@ -149,3 +149,15 @@ test('serial queue runs overlapping jobs one after another', async () => {
   await Promise.all([first, second]);
   assert.deepEqual(order, ['first-start', 'first-end', 'second']);
 });
+
+test('private path accepts the token in the URL and is off for a short token', async () => {
+  const token = 'abcdefghijklmnop';
+  await withApp(createEacliHttpApp({ token }), async (base) => {
+    assert.equal((await fetch(`${base}/private_${token}`)).status, 405);
+    assert.equal((await fetch(`${base}/private_wrongwrongwrong`)).status, 404);
+    assert.equal((await fetch(`${base}/mcp`)).status, 401);
+  });
+  await withApp(createEacliHttpApp({ token: 'short' }), async (base) => {
+    assert.equal((await fetch(`${base}/private_short`)).status, 404);
+  });
+});

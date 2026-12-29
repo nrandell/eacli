@@ -184,6 +184,8 @@ Authorization = "Bearer ${EACLI_MCP_TOKEN}"
 | `EACLI_MCP_TOKEN` | unset | Bearer token for `/mcp`. Set this before `tailscale serve`. |
 | `EACLI_MCP_ALLOWED_HOSTS` | unset | Extra `Host` names. With a token and this unset, Tailscale’s MagicDNS name is accepted. |
 
+**Private path (no header).** If `EACLI_MCP_TOKEN` is 16 or more characters from `A-Z a-z 0-9 _ -`, the server also serves MCP at `/private_<token>` with no `Authorization` header, for clients that can only put a secret in the URL. It gives the same full booking and cancelling access as `/mcp`, so treat the whole URL as a password: proxies and clients may log it. A token that is shorter or has other characters leaves this path off.
+
 `GET /healthz` is unauthenticated and returns `{ "ok": true, "service": "eacli" }` only. Tool calls run one at a time because they share one Chromium session.
 
 Stdio (`bin/run-mcp.sh`) is unchanged for OpenClaw, Cursor, and a Grok on the same machine as the login.

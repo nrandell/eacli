@@ -26,13 +26,12 @@ echo "=== Booking $MEMBER for $ACTIVITY on $DATE ==="
 
 for attempt in 1 2; do
   echo "[Attempt $attempt/2]"
-  result=$(cd ~/eacli && node dist/index.js book --member "$MEMBER" --activity "$ACTIVITY" --date "$DATE" --json 2>&1 || echo '{"error":"command_failed"}')
-  echo "$result"
-
-  if echo "$result" | grep -q '"status":"confirmed"'; then
+  if result=$(cd "$(dirname "$0")/.." && node dist/index.js book-and-verify --member "$MEMBER" --activity "$ACTIVITY" --date "$DATE" --json 2>&1); then
+    echo "$result"
     echo "${MEMBER%% *}_SUCCESS"
     exit 0
   fi
+  echo "$result"
 
   if [ $attempt -eq 2 ]; then
     echo "${MEMBER%% *}_FAILED:$result"
