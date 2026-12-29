@@ -170,7 +170,7 @@ export function parseUpcomingBookings(html: string): Booking[] {
 }
 
 async function getBookingsFromUpcomingPanel(page: Page): Promise<Booking[]> {
-  await safeGoto(page, MEMBER_HOME_URL, { timeout: 20000, label: 'member-home' });
+  await safeGoto(page, MEMBER_HOME_URL, { label: 'member-home' });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await ensureNoErrorPage(page, 'member-home');
 
@@ -244,7 +244,7 @@ export async function getBookings(page: Page): Promise<Booking[]> {
         // Capture the member home page in this context (upcoming panel often reflects the current member)
         if (process.env.DEBUG) {
           try {
-            await safeGoto(page, MEMBER_HOME_URL, { timeout: 15000, label: 'member-home' }).catch(() => {});
+            await safeGoto(page, MEMBER_HOME_URL, { label: 'member-home' }).catch(() => {});
             await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
             const homeHtml = await page.content();
 

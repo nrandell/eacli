@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-29
+
+### Changed
+- Check and book use the QuickBook favourites route first (two attempts); Make a Booking browse runs only if that fails. The portal's "no available activities, or you are already booked" reply is now checked against the bookings list, so `alreadyBooked` and ALREADY_BOOKED mean the class is really held; browse runs only when it is not.
+- Page navigation timeout 45s, four attempts spaced 10s, 30s and 60s. Click navigations wait up to 60s. HTTP MCP request limit 10 minutes.
+- Site-select navigation waits for "commit" and then for the page's buttons.
+
+### Added
+- `book_and_verify` MCP tool and `book-and-verify` CLI command.
+- `bin/backup-book.sh` and systemd units in `deploy/worker/` for the weekly 03:00 bookings.
+
 ## [Unreleased]
 
 ## [1.7.0] - 2026-11-10

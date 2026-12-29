@@ -15,7 +15,7 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 const LOCALHOST_NAMES = ['localhost', '127.0.0.1', '[::1]'];
 
 /** Whole MCP HTTP request, including a slow Playwright tool call. */
-export const HTTP_REQUEST_TIMEOUT_MS = 300_000;
+export const HTTP_REQUEST_TIMEOUT_MS = 600_000;
 
 export interface HttpListenConfig {
   host: string;

@@ -1,5 +1,6 @@
 import type { Page } from 'playwright';
 import { closeAuthenticated, getAuthenticatedContext, type AuthOptions, type AuthResult } from '../auth.js';
+import { bookAndVerify } from '../bookAndVerify.js';
 import { bookClass } from '../booking.js';
 import { cancelBooking } from '../cancelBooking.js';
 import { getBookings } from '../bookings.js';
@@ -184,6 +185,22 @@ async function runTool(name: ToolName, args: unknown): Promise<EacliResponse<unk
           }
           return bookClass(page, { memberName, activity, date }, activeProfile);
         },
+        { activity, date, member, profile }
+      );
+    }
+
+    case 'book_and_verify': {
+      const { activity, date, member, profile } = input as {
+        activity: string;
+        date: string;
+        member?: string;
+        profile?: string;
+      };
+      return withAuthenticatedPage(
+        name,
+        authOptionsFromInput({ profile, member, requireExplicit: !profile && !member }),
+        (page, activeProfile) =>
+          bookAndVerify(page, { activity, date, memberName: member?.trim() || activeProfile.name }, activeProfile),
         { activity, date, member, profile }
       );
     }

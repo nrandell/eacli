@@ -42,6 +42,12 @@ export const toolInputShapes = {
     profile: profileParam,
     member: memberParam,
   },
+  book_and_verify: {
+    activity: activityParam,
+    date: dateParam,
+    profile: profileParam,
+    member: memberParam,
+  },
   cancel_booking: {
     activity: activityParam,
     date: dateParam,
@@ -62,6 +68,7 @@ export const toolInputSchemas = {
   list_favourites: z.object(toolInputShapes.list_favourites),
   check_availability: z.object(toolInputShapes.check_availability),
   book_class: z.object(toolInputShapes.book_class),
+  book_and_verify: z.object(toolInputShapes.book_and_verify),
   cancel_booking: z.object(toolInputShapes.cancel_booking),
   login: z.object(toolInputShapes.login),
   doctor: z.object({}),
@@ -106,6 +113,11 @@ export const TOOL_METAS: ToolMeta[] = [
     name: 'book_class',
     description: `Book an in-centre Group Exercise class for the active profile. ${DATE_HINT} ${PROFILE_HINT} Requires user confirmation after check_availability. Pass member or profile explicitly when multiple household members exist. Returns ALREADY_BOOKED when appropriate.`,
     inputSchema: toolInputSchemas.book_class,
+  },
+  {
+    name: 'book_and_verify',
+    description: `Book a class in one call: checks existing bookings, books, then verifies via the bookings list. Already booked counts as success (outcome "already_booked"). ${DATE_HINT} ${PROFILE_HINT} Requires user confirmation.`,
+    inputSchema: toolInputSchemas.book_and_verify,
   },
   {
     name: 'cancel_booking',

@@ -39,7 +39,7 @@ export interface BookClassResult {
 
 async function confirmBookingBasket(page: Page): Promise<{ confirmed: boolean; confirmationDetails?: string; finalUrl?: string }> {
   try {
-    await page.waitForURL(/mrmConfirmBooking\.aspx/i, { timeout: 30000 });
+    await page.waitForURL(/mrmConfirmBooking\.aspx/i, { timeout: 60000 });
   } catch {
     throw new Error('Booking basket did not load after clicking Book');
   }
@@ -111,6 +111,11 @@ export async function bookClass(
   }
 
   const memberLabel = member?.name ?? options.memberName;
+  if (opened.held === false && isAlreadyBookedPageMessage(opened.pageMessage)) {
+    throw new Error(
+      `No availability for ${opened.activityLabel} on ${dateLabel}, and ${memberLabel} does not hold it. Portal: ${opened.pageMessage}`
+    );
+  }
   if (isAlreadyBookedPageMessage(opened.pageMessage)) {
     throw new EacliCommandError(
       `${memberLabel} is already booked into ${opened.activityLabel} on ${dateLabel}.`,

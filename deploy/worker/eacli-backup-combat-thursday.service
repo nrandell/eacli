@@ -1,0 +1,11 @@
+[Unit]
+Description=eacli backup booking: combat thursday
+OnFailure=unit-failure-note@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/eacli
+Environment=PATH=%h/.nvm/versions/node/v24.22.3/bin:/usr/local/bin:/usr/bin:/bin
+Environment=TZ=Europe/London
+ExecStart=%h/eacli/bin/backup-book.sh combat thursday
+TimeoutStartSec=45min

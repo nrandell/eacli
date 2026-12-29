@@ -112,19 +112,19 @@ export async function getAuthenticatedContext(options: AuthOptions = {}): Promis
   }
 
   log?.phase('connecting', { profile: profile.key });
-  await safeGoto(page, MEMBER_HOME_URL, { timeout: 20000, label: 'member-home' }).catch(() => {});
+  await safeGoto(page, MEMBER_HOME_URL, { label: 'member-home' }).catch(() => {});
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
 
   let loginFormVisible = await isLoginFormVisible(page);
 
   if (!loginFormVisible && !(await isLoggedIn(page))) {
-    await safeGoto(page, CONNECT_URL, { timeout: 15000, label: 'connect' }).catch(() => {});
+    await safeGoto(page, CONNECT_URL, { label: 'connect' }).catch(() => {});
     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
     loginFormVisible = await isLoginFormVisible(page);
   }
 
   if (loginFormVisible || !(await isLoggedIn(page))) {
-    await safeGoto(page, LOGIN_URL, { timeout: 20000, label: 'login' });
+    await safeGoto(page, LOGIN_URL, { label: 'login' });
     loginFormVisible = await isLoginFormVisible(page);
   }
 
@@ -142,7 +142,7 @@ export async function getAuthenticatedContext(options: AuthOptions = {}): Promis
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
 
   if (!(await isLoggedIn(page)) || page.url().includes('mrmLogin.aspx')) {
-    await safeGoto(page, MEMBER_HOME_URL, { timeout: 15000, label: 'member-home-retry' });
+    await safeGoto(page, MEMBER_HOME_URL, { label: 'member-home-retry' });
     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
   }
 

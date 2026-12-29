@@ -1,6 +1,6 @@
 {
   "name": "eacli",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "CLI and MCP server for Everyone Active gym bookings (Playwright). Agent docs: OPENCLAW.md, AGENTS.md, skills/eacli, docs/agents.md",
   "main": "dist/index.js",
   "engines": {

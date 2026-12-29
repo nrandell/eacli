@@ -233,7 +233,7 @@ async function findNextPageControl(page: Page): Promise<import('playwright').Loc
  * Use this for list_bookings flows that need complete household attribution.
  */
 export async function collectManageBookingRows(page: Page): Promise<ManageBookingRow[]> {
-  await safeGoto(page, MANAGE_BOOKINGS_URL, { timeout: 20000, label: 'manage-bookings' });
+  await safeGoto(page, MANAGE_BOOKINGS_URL, { label: 'manage-bookings' });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await ensureNoErrorPage(page, 'manage-bookings');
 
@@ -393,7 +393,7 @@ export async function cancelBooking(
   }
 
   await cancelLink.click();
-  await page.waitForURL(/mrmConfirmMove\.aspx/i, { timeout: 30000 });
+  await page.waitForURL(/mrmConfirmMove\.aspx/i, { timeout: 60000 });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await ensureNoErrorPage(page, 'cancel-confirm');
 
