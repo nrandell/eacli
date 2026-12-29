@@ -439,24 +439,28 @@ export async function openClassStatus(page: Page, options: OpenClassStatusOption
   const pageMessage = getClassStatusPageMessage(html);
 
   let held: boolean | undefined;
+  const isHeld = async (): Promise<boolean> => {
+    const who = member?.name ?? options.activeProfile?.name ?? '';
+    return Boolean(findHeldBooking(await getBookings(page), who, normalizeActivityQuery(options.activity), targetDate));
+  };
 
-  if (sessions.length === 0 && pageMessage && source === 'favourite') {
-    const ambiguous = isAlreadyBookedPageMessage(pageMessage);
-    if (ambiguous) {
-      // The portal says "nothing available, or you are already booked": ask the bookings list.
-      const who = member?.name ?? options.activeProfile?.name ?? '';
-      held = Boolean(findHeldBooking(await getBookings(page), who, normalizeActivityQuery(options.activity), targetDate));
-    }
-    if (held === false || isOnBehalfMessage(pageMessage)) {
+  if (sessions.length === 0 && pageMessage) {
+    // The portal says "nothing available, or you are already booked": ask the bookings list.
+    if (isAlreadyBookedPageMessage(pageMessage)) held = await isHeld();
+    if (source === 'favourite' && (held === false || isOnBehalfMessage(pageMessage))) {
       try {
         const browseLabel = await openViaBrowse(page, options.activity, targetDate);
         await ensureNoErrorPage(page, 'class-status');
-        const msg = getClassStatusPageMessage(await page.content());
+        const browseHtml = await page.content();
+        const msg = getClassStatusPageMessage(browseHtml);
+        if (isAlreadyBookedPageMessage(msg) && parseClassStatusSessions(browseHtml).length === 0) {
+          held ??= await isHeld();
+        }
         return {
           activityLabel: browseLabel,
           source: 'browse',
           ...(msg ? { pageMessage: msg } : {}),
-          ...(held === false && isAlreadyBookedPageMessage(msg) ? { held } : {}),
+          ...(held !== undefined && isAlreadyBookedPageMessage(msg) ? { held } : {}),
         };
       } catch (err: unknown) {
         getActiveRunLog()?.warn('browse fallback failed; keeping favourites answer', {
