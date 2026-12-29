@@ -21,7 +21,7 @@
       "type": "function",
       "function": {
         "name": "list_bookings",
-        "description": "List upcoming bookings for the active profile only (one EA login). Household members need separate EA logins in .eacli-profiles.json — pass member or profile to select whose account to use. The portal member switcher no longer works. Pass member or profile to switch. Each booking has a members array and status \"Confirmed\" or \"Waiting List\".",
+        "description": "List upcoming bookings for the active profile only (one EA login). Household members need separate EA logins in .eacli-profiles.json — pass member or profile to select whose account to use. The portal member switcher no longer works. Pass member or profile to switch. Each booking has a members array and status \"Confirmed\" or \"Waiting List\". A class where members have different statuses appears once per status.",
         "parameters": {
           "type": "object",
           "properties": {

@@ -254,7 +254,7 @@ Pass natural language through: `saturday`, `next sunday`, `today`, `2026-05-25`,
 ```
 
 - **`members`** — who is on that session (always use this; no singular `member` field).
-- **`status`** — `"Confirmed"` or `"Waiting List"`.
+- **`status`** — `"Confirmed"` or `"Waiting List"`. A class where members have different statuses appears once per status.
 - One object per **class session**, not per person.
 
 ### Error codes

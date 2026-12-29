@@ -1,3 +1,4 @@
+import { findHeldBooking } from '../src/heldBooking.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -168,4 +169,20 @@ test('findMatchingManageBookingRow locates confirmed HIIT when waitlist table is
   assert.equal(row.date, 'Sat 13 Jun');
   assert.equal(row.member, 'Nick Randell');
   assert.equal(row.status, 'Confirmed');
+});
+
+test('a waiting-list member is listed apart from a confirmed member of the same session', () => {
+  const base = { activity: 'BodyCombat Sun 10:30', date: 'Sun 03 Jan', time: '10:30', site: 'Centre' };
+  const rows: ManageBookingRow[] = [
+    { ...base, member: 'Hayley Randell', cancelQaId: 'a', status: 'Waiting List' },
+    { ...base, member: 'Nick Randell', cancelQaId: 'b', status: 'Confirmed' },
+  ];
+  for (const ordered of [rows, [...rows].reverse()]) {
+    const sessions = groupBookingsBySession(ordered);
+    const statusByMember = Object.fromEntries(sessions.flatMap((s) => s.members.map((m) => [m, s.status])));
+    assert.deepEqual(statusByMember, { 'Hayley Randell': 'Waiting List', 'Nick Randell': 'Confirmed' });
+    const day = parseSessionDateLabel('Sun 03 Jan')!;
+    assert.equal(findHeldBooking(sessions, 'Hayley', 'BodyCombat', day)?.status, 'Waiting List');
+    assert.equal(findHeldBooking(sessions, 'Nick', 'BodyCombat', day)?.status, 'Confirmed');
+  }
 });

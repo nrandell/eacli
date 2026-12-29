@@ -92,13 +92,16 @@ export function manageRowToBooking(row: ManageBookingRow): Booking {
   return booking;
 }
 
-/** Group Manage Bookings rows by session; merge members who share the same class. */
+/**
+ * Group Manage Bookings rows by session and status. Members share an entry only when their
+ * status matches, so a waiting-list place is never reported as another member's "Confirmed".
+ */
 export function groupBookingsBySession(rows: ManageBookingRow[]): Booking[] {
   const bySession = new Map<string, Booking>();
 
   for (const row of rows) {
     const partial = manageRowToBooking(row);
-    const key = bookingSessionKey(partial.date, partial.time, partial.activity);
+    const key = `${bookingSessionKey(partial.date, partial.time, partial.activity)}|${partial.status}`;
     const memberName = row.member.trim();
     const existing = bySession.get(key);
 
@@ -108,9 +111,6 @@ export function groupBookingsBySession(rows: ManageBookingRow[]): Booking[] {
       }
       if (!existing.reference && partial.reference) {
         existing.reference = partial.reference;
-      }
-      if (partial.status && existing.status !== partial.status) {
-        existing.status = partial.status;
       }
     } else {
       bySession.set(key, { ...partial });
@@ -144,7 +144,7 @@ export function parseUpcomingBookings(html: string): Booking[] {
         time,
         activity,
         location: 'Centre',
-        status: 'Confirmed',
+        status: 'Unknown',
         members: [],
       };
       if (idMatch?.[1]) booking.reference = idMatch[1];

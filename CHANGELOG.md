@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.3] - 2026-12-29
+
+### Fixed
+- `list_bookings` reported a waiting-list place as "Confirmed" when another household member was confirmed on the same class. Members now share an entry only when their status matches.
+- The upcoming-panel fallback reports status "Unknown" instead of assuming "Confirmed".
+
 ## [1.8.2] - 2026-12-29
 
 ### Fixed

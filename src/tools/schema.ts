@@ -100,7 +100,7 @@ export const TOOL_METAS: ToolMeta[] = [
   },
   {
     name: 'list_bookings',
-    description: `List upcoming bookings for the active profile only (one EA login). ${PROFILE_HINT} Pass member or profile to switch. Each booking has a members array and status "Confirmed" or "Waiting List".`,
+    description: `List upcoming bookings for the active profile only (one EA login). ${PROFILE_HINT} Pass member or profile to switch. Each booking has a members array and status "Confirmed" or "Waiting List". A class where members have different statuses appears once per status.`,
     inputSchema: toolInputSchemas.list_bookings,
   },
   {
