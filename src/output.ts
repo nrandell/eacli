@@ -11,6 +11,7 @@ export type EacliErrorCode =
   | 'SITE_ERROR'
   | 'NO_SLOTS'
   | 'ALREADY_BOOKED'
+  | 'WAITLISTED'
   | 'TIMEOUT'
   | 'NETWORK_ERROR'
   | 'VALIDATION_ERROR'

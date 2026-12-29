@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.4] - 2026-12-29
+
+### Fixed
+- A waiting-list place is no longer a success: `book_and_verify` fails with `WAITLISTED`, and the backup script exits non-zero so the failure marker fires.
+- Each MCP tool call now gives up after 150s (`EACLI_TOOL_TIMEOUT_MS`), closing its browser, instead of running past the client timeout. The "10 minutes" in 1.8.0 was the HTTP request-read limit and never bounded tool calls.
+- The backup script limits each attempt to 8 minutes and tries every profile before retrying; the units allow 75 minutes.
+- The HTTP MCP launcher no longer runs the env file as shell code; the server reads it itself.
+
 ## [1.8.3] - 2026-12-29
 
 ### Fixed

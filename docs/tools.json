@@ -117,7 +117,7 @@
       "type": "function",
       "function": {
         "name": "book_and_verify",
-        "description": "Book a class in one call: checks existing bookings, books, then verifies via the bookings list. Already booked counts as success (outcome \"already_booked\"). Dates accept saturday, next sunday, today, 2026-05-25, or 25/05/2026. Prefer explicit DD/MM/YYYY or YYYY-MM-DD over natural language for edge-of-window classes. Household members need separate EA logins in .eacli-profiles.json — pass member or profile to select whose account to use. The portal member switcher no longer works. Requires user confirmation.",
+        "description": "Book a class in one call: checks existing bookings, books, then verifies via the bookings list. Already booked counts as success (outcome \"already_booked\"); a waiting-list place is a failure (error WAITLISTED). Dates accept saturday, next sunday, today, 2026-05-25, or 25/05/2026. Prefer explicit DD/MM/YYYY or YYYY-MM-DD over natural language for edge-of-window classes. Household members need separate EA logins in .eacli-profiles.json — pass member or profile to select whose account to use. The portal member switcher no longer works. Requires user confirmation.",
         "parameters": {
           "type": "object",
           "properties": {

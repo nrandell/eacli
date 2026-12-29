@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { bestActivityMatch, parseActivityGroupNames, scoreActivityMatch } from '../src/classStatus.js';
+import { bestActivityMatch, parseActivityGroupNames, scoreActivityMatch, settleBrowseReply } from '../src/classStatus.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixtureDir = join(__dirname, 'fixtures');
@@ -65,4 +65,15 @@ test('membersFromBookingRows deduplicates household names', () => {
     ['Hayley Randell', 'Nick Randell']
   );
   assert.equal(members[0]!.derivedFromBookings, true);
+});
+
+test('an ambiguous "already booked" reply reached by browsing is settled by the bookings list', async () => {
+  const page = (message: string) => `<div id="ClassStatusWrapper"><div class="alert-warning">${message}</div></div>`;
+  const ambiguous = page('Nothing available, or you are already booked');
+  assert.equal((await settleBrowseReply(ambiguous, undefined, async () => false)).held, false);
+  assert.equal((await settleBrowseReply(ambiguous, undefined, async () => true)).held, true);
+  assert.equal((await settleBrowseReply(ambiguous, true, async () => assert.fail('already known'))).held, true);
+  assert.deepEqual(await settleBrowseReply(page('Booking on behalf of Sam'), false, async () => true), {
+    pageMessage: 'Booking on behalf of Sam',
+  });
 });

@@ -8,4 +8,4 @@ WorkingDirectory=%h/eacli
 Environment=PATH=%h/.nvm/versions/node/v24.22.3/bin:/usr/local/bin:/usr/bin:/bin
 Environment=TZ=Europe/London
 ExecStart=%h/eacli/bin/backup-book.sh combat sunday
-TimeoutStartSec=45min
+TimeoutStartSec=75min
