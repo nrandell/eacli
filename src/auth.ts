@@ -1,3 +1,4 @@
+import { onDeadline } from './deadline.js';
 import { chromium } from 'playwright';
 import type { Browser, BrowserContext, Page } from 'playwright';
 import { existsSync, mkdirSync, unlinkSync } from 'fs';
@@ -96,6 +97,7 @@ export async function getAuthenticatedContext(options: AuthOptions = {}): Promis
   }
 
   const browser = await chromium.launch({ headless: !process.env.DEBUG });
+  onDeadline(() => browser.close());
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 },
     userAgent:

@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { deadlineError, remainingMs } from './deadline.js';
 import { getActiveRunLog } from './runLog.js';
 
 export interface SafeGotoOptions {
@@ -61,11 +62,14 @@ export async function safeGoto(
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= attempts; attempt++) {
+    const left = remainingMs();
+    if (left <= 0) throw lastError ?? deadlineError();
+    const limit = Math.min(timeout, left);
     try {
-      log?.phase(`goto ${label}`, { attempt, url, timeout });
-      await page.goto(url, { waitUntil, timeout });
+      log?.phase(`goto ${label}`, { attempt, url, timeout: limit });
+      await page.goto(url, { waitUntil, timeout: limit });
       if (options.readySelector) {
-        await page.locator(options.readySelector).first().waitFor({ state: 'attached', timeout });
+        await page.locator(options.readySelector).first().waitFor({ state: 'attached', timeout: limit });
       }
       if (attempt > 1) {
         log?.info(`goto succeeded after retry`, { attempt, label, url });
@@ -83,6 +87,7 @@ export async function safeGoto(
       });
       if (!retriable) break;
       const delay = BACKOFF_MS[Math.min(attempt - 1, BACKOFF_MS.length - 1)] ?? 60_000;
+      if (remainingMs() <= delay) break;
       await sleep(delay);
     }
   }

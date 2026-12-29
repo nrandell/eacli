@@ -398,6 +398,19 @@ export interface OpenClassStatusResult {
   held?: boolean;
 }
 
+/** Read the reply reached by browsing; an ambiguous "already booked" one is settled by the bookings list. */
+export async function settleBrowseReply(
+  html: string,
+  known: boolean | undefined,
+  isHeld: () => Promise<boolean>
+): Promise<{ pageMessage?: string; held?: boolean }> {
+  const pageMessage = getClassStatusPageMessage(html);
+  if (!pageMessage) return {};
+  if (!isAlreadyBookedPageMessage(pageMessage)) return { pageMessage };
+  const held = known ?? (parseClassStatusSessions(html).length === 0 ? await isHeld() : undefined);
+  return { pageMessage, ...(held !== undefined ? { held } : {}) };
+}
+
 /** Navigate to the class status (slot picker) page for an activity. */
 export async function openClassStatus(page: Page, options: OpenClassStatusOptions): Promise<OpenClassStatusResult> {
   const member = await resolveMember(page, options.memberName, options.activeProfile);
@@ -452,15 +465,10 @@ export async function openClassStatus(page: Page, options: OpenClassStatusOption
         const browseLabel = await openViaBrowse(page, options.activity, targetDate);
         await ensureNoErrorPage(page, 'class-status');
         const browseHtml = await page.content();
-        const msg = getClassStatusPageMessage(browseHtml);
-        if (isAlreadyBookedPageMessage(msg) && parseClassStatusSessions(browseHtml).length === 0) {
-          held ??= await isHeld();
-        }
         return {
           activityLabel: browseLabel,
           source: 'browse',
-          ...(msg ? { pageMessage: msg } : {}),
-          ...(held !== undefined && isAlreadyBookedPageMessage(msg) ? { held } : {}),
+          ...(await settleBrowseReply(browseHtml, held, isHeld)),
         };
       } catch (err: unknown) {
         getActiveRunLog()?.warn('browse fallback failed; keeping favourites answer', {

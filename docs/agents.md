@@ -175,7 +175,7 @@ enabled = true
 Authorization = "Bearer ${EACLI_MCP_TOKEN}"
 ```
 
-`tool_timeout_sec` of **300** covers a slow portal call. The HTTP server allows the same window for one request.
+The server gives up on each tool call after **150 seconds** (`EACLI_TOOL_TIMEOUT_MS`) with a `TIMEOUT` error, so any client timeout of 180 seconds or more is enough. After a `TIMEOUT`, check `list_bookings` before retrying a booking or cancellation.
 
 | Env | Default | Meaning |
 |-----|---------|---------|

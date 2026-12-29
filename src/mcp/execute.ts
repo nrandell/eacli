@@ -4,6 +4,7 @@ import { bookAndVerify } from '../bookAndVerify.js';
 import { bookClass } from '../booking.js';
 import { cancelBooking } from '../cancelBooking.js';
 import { getBookings } from '../bookings.js';
+import { runWithDeadline, toolTimeoutMs } from '../deadline.js';
 import { runDoctor } from '../doctor.js';
 import { getFavourites } from '../favourites.js';
 import { listAvailability } from '../availability.js';
@@ -76,7 +77,14 @@ export async function executeTool(
   name: ToolName,
   args: unknown
 ): Promise<EacliResponse<unknown>> {
-  return enqueue(() => runTool(name, args));
+  const deadline = Date.now() + toolTimeoutMs();
+  return enqueue(async () => {
+    try {
+      return await runWithDeadline(deadline, () => runTool(name, args));
+    } catch (err: unknown) {
+      return errorResponse(name, mapErrorFromThrowable(err));
+    }
+  });
 }
 
 async function runTool(name: ToolName, args: unknown): Promise<EacliResponse<unknown>> {

@@ -120,7 +120,7 @@ export const TOOL_METAS: ToolMeta[] = [
   },
   {
     name: 'book_and_verify',
-    description: `Book a class in one call: checks existing bookings, books, then verifies via the bookings list. Already booked counts as success (outcome "already_booked"). ${DATE_HINT} ${PROFILE_HINT} Requires user confirmation.`,
+    description: `Book a class in one call: checks existing bookings, books, then verifies via the bookings list. Already booked counts as success (outcome "already_booked"); a waiting-list place is a failure (error WAITLISTED). ${DATE_HINT} ${PROFILE_HINT} Requires user confirmation.`,
     inputSchema: toolInputSchemas.book_and_verify,
   },
   {
