@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.2] - 2026-12-29
+
+### Fixed
+- With two profiles configured, bookings went to whichever household member the portal last had selected (nick's login could book Hayley). The profile's own member is now selected first, and booking stops if the confirm page names someone else.
+
 ## [1.8.1] - 2026-12-29
 
 ### Fixed

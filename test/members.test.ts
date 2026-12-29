@@ -1,3 +1,5 @@
+import { basketBooksSomeoneElse } from '../src/booking.js';
+import { linkedMemberForProfile } from '../src/members.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -46,4 +48,22 @@ test('findMemberByName supports exact, partial, and first-name match', () => {
 test('findMemberByName throws for unknown member', () => {
   const members = parseLinkedMembers(loadFixture('linked-members-a-selected.html'));
   assert.throws(() => findMemberByName(members, 'Nobody'), /No member matching "Nobody"/);
+});
+
+const household = [
+  { name: 'Nick Randell', id: '1', selected: false, sliderSelector: '#a' },
+  { name: 'Hayley Randell', id: '2', selected: true, sliderSelector: '#b' },
+];
+
+test('linkedMemberForProfile picks the login owner, not the selected member', () => {
+  const profile = { key: 'nick', name: 'Nick Randell', username: 'u', password: 'p' };
+  assert.equal(linkedMemberForProfile(household, profile).id, '1');
+  assert.throws(() => linkedMemberForProfile(household.slice(1), profile), /member list/);
+});
+
+test('basketBooksSomeoneElse flags a basket for another household member', () => {
+  const text = "Do you want to make this booking? You're booking on behalf of Hayley Randell Preferred Booking Site";
+  assert.equal(basketBooksSomeoneElse(text, 'Nick Randell'), 'Hayley Randell');
+  assert.equal(basketBooksSomeoneElse(text, 'Hayley Randell'), undefined);
+  assert.equal(basketBooksSomeoneElse('Do you want to make this booking?', 'Nick Randell'), undefined);
 });

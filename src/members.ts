@@ -10,6 +10,7 @@ import { EacliCommandError } from './output.js';
 import {
   hasMultipleProfiles,
   memberMatchesProfile,
+  portalNameMatchesProfile,
   type ProfileSummary,
   type ResolvedProfile,
 } from './profiles.js';
@@ -110,6 +111,37 @@ function memberFromProfile(profile: ResolvedProfile): LinkedMember {
   };
 }
 
+/** The linked household member who owns this login profile. */
+export function linkedMemberForProfile(members: LinkedMember[], profile: ResolvedProfile): LinkedMember {
+  const match =
+    members.find((m) => memberMatchesProfile(m.name, profile.key, profile.name)) ??
+    members.find((m) => portalNameMatchesProfile(m.name, { ...profile, verifyLogin: true }));
+  if (!match) {
+    throw new EacliCommandError(
+      `Profile "${profile.key}" (${profile.name}) is not in the portal's member list: ${members.map((m) => m.name).join(', ')}`,
+      'MEMBER_SWITCH_FAILED'
+    );
+  }
+  return match;
+}
+
+/**
+ * The portal remembers which household member was last selected, even across logins,
+ * and books for that person. Select the profile's own member before doing anything.
+ */
+async function selectProfileMember(page: Page, profile: ResolvedProfile): Promise<void> {
+  if (!page.url().includes('memberHomePage.aspx')) {
+    await safeGoto(page, MEMBER_HOME_URL, { label: 'member-home' });
+  }
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  await ensureNoErrorPage(page, 'member-home');
+  await page.locator('#linkedMembers li').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  const members = parseLinkedMembers(await page.content());
+  if (members.length === 0) return;
+  const own = linkedMemberForProfile(members, profile);
+  if (!own.selected) await switchMember(page, own);
+}
+
 /** Resolve member: explicit name, active login profile, or portal linked member. */
 export async function resolveMember(
   page: Page,
@@ -125,6 +157,7 @@ export async function resolveMember(
         );
       }
     }
+    await selectProfileMember(page, activeProfile);
     return memberFromProfile(activeProfile);
   }
 
